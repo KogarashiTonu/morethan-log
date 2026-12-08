@@ -9,7 +9,11 @@ function App({ Component, pageProps }: AppPropsWithLayout) {
   return (
     <QueryClientProvider client={queryClient}>
       <Hydrate state={pageProps.dehydratedState}>
-        <RootLayout>{getLayout(<Component {...pageProps} />)}</RootLayout>
+        {(Component as any).noLayout ? (
+          <Component {...pageProps} />
+        ) : (
+          <RootLayout>{getLayout(<Component {...pageProps} />)}</RootLayout>
+        )}
       </Hydrate>
     </QueryClientProvider>
   )
