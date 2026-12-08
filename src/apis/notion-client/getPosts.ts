@@ -1,79 +1,70 @@
 import { CONFIG } from "site.config"
-import { createNotionAPI, logNotionError } from "./notionApi"
-import { idToUuid } from "notion-utils"
-
-import getAllPageIds from "src/libs/utils/notion/getAllPageIds"
-import getPageProperties from "src/libs/utils/notion/getPageProperties"
 import { TPosts } from "src/types"
+import { createNotionClient, logNotionError } from "./notionApi"
 
-/**
- * @param {{ includePages: boolean }} - false: posts only / true: include pages
- */
+const plainText = (richText: any[] = []) =>
+  richText.map((t) => t?.plain_text || "").join("")
 
-// TODO: react query를 사용해서 처음 불러온 뒤로는 해당데이터만 사용하도록 수정
+// 記事データベース（名前／日付／注目記事）を、ブログの記事の形に変換する
+const toPost = (page: any) => {
+  const props = page.properties || {}
+  let title = ""
+  let date: any = undefined
+  const tags: string[] = []
+  for (const [name, prop] of Object.entries<any>(props)) {
+    if (prop.type === "title") title = plainText(prop.title)
+    if (prop.type === "date" && !date && prop.date?.start) {
+      date = { start_date: prop.date.start }
+    }
+    if (prop.type === "multi_select") {
+      tags.push(...prop.multi_select.map((s: any) => s.name))
+    }
+    if (name === "注目記事" && prop.type === "checkbox" && prop.checkbox) {
+      ;(page as any)._pinned = true
+    }
+  }
+  return {
+    id: page.id,
+    slug: page.id.replace(/-/g, ""),
+    title,
+    date: date || { start_date: page.created_time?.slice(0, 10) },
+    type: ["Post"],
+    status: ["Public"],
+    tags,
+    createdTime: new Date(page.created_time).toString(),
+    fullWidth: false,
+    pinned: Boolean((page as any)._pinned),
+  }
+}
+
 export const getPosts = async () => {
-  let id = CONFIG.notionConfig.pageId as string
-  const api = createNotionAPI()
-
-  let response
+  const notion = createNotionClient()
+  const databaseId = CONFIG.notionConfig.pageId as string
+  const pages: any[] = []
   try {
-    response = await api.getPage(id)
+    let cursor: string | undefined = undefined
+    do {
+      const res: any = await notion.databases.query({
+        database_id: databaseId,
+        start_cursor: cursor,
+        page_size: 100,
+      })
+      pages.push(...res.results)
+      cursor = res.has_more ? res.next_cursor : undefined
+    } while (cursor)
   } catch (error) {
     logNotionError("getPosts", error)
     return [] as TPosts
   }
-  id = idToUuid(id)
-  const collectionValue = Object.values(response.collection)[0]?.value as any
-  const collection = collectionValue?.value ?? collectionValue
-  const block = response.block
-  const schema = collection?.schema
 
-  const blockValue = (block[id].value as any)?.value ?? block[id].value
-  const rawMetadata = blockValue
+  const data: any[] = pages.filter((p) => !p.archived).map(toPost)
 
-  // Check Type
-  if (
-    rawMetadata?.type !== "collection_view_page" &&
-    rawMetadata?.type !== "collection_view"
-  ) {
-    return []
-  } else {
-    // Construct Data
-    const pageIds = getAllPageIds(response)
-    const data = []
-    for (let i = 0; i < pageIds.length; i++) {
-      const id = pageIds[i]
-      const properties = (await getPageProperties(id, block, schema)) || null
-      // Add fullwidth, createdtime to properties
-      const pageBlockValue = (block[id].value as any)?.value ?? block[id].value
-      properties.createdTime = new Date(
-        pageBlockValue?.created_time
-      ).toString()
-      properties.fullWidth =
-        (pageBlockValue?.format as any)?.page_full_width ?? false
+  // 日付の新しい順に並べる
+  data.sort((a, b) => {
+    const dateA: any = new Date(a?.date?.start_date || a.createdTime)
+    const dateB: any = new Date(b?.date?.start_date || b.createdTime)
+    return dateB - dateA
+  })
 
-      // 凩とぬの記事データベース（名前／日付／注目記事）に合わせる
-      properties.title = properties.title || properties["名前"]
-      properties.date = properties.date || properties["日付"]
-      properties.slug = properties.slug || id.replace(/-/g, "")
-      properties.status = properties.status || ["Public"]
-      properties.type = properties.type || ["Post"]
-      properties.category = undefined
-      if (properties["注目記事"] === "Yes") {
-        properties.tags = [...(properties.tags || []), "Pinned"]
-      }
-
-      data.push(properties)
-    }
-
-    // Sort by date
-    data.sort((a: any, b: any) => {
-      const dateA: any = new Date(a?.date?.start_date || a.createdTime)
-      const dateB: any = new Date(b?.date?.start_date || b.createdTime)
-      return dateB - dateA
-    })
-
-    const posts = data as TPosts
-    return posts
-  }
+  return data as TPosts
 }
