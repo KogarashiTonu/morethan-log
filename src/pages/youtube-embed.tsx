@@ -200,10 +200,38 @@ const YouTubeEmbedPage = ({ videos }: { videos: Video[] }) => {
         .all a:hover {
           background: #b94047;
         }
+        /* スマホ：サムネイルを左、文字を右に並べて高さをそろえる */
         @media (max-width: 640px) {
           .list {
             grid-template-columns: 1fr;
-            gap: 12px;
+            gap: 10px;
+          }
+          .card {
+            flex-direction: row;
+            border-top: none;
+            border-left: 4px solid #b94047;
+          }
+          .thumb {
+            flex: 0 0 42%;
+          }
+          .play {
+            width: 26px;
+            height: 26px;
+            font-size: 10px;
+            right: 6px;
+            bottom: 6px;
+          }
+          .body {
+            padding: 8px 10px;
+            gap: 4px;
+            justify-content: center;
+          }
+          .title {
+            font-size: 13px;
+            line-height: 1.5;
+          }
+          .all {
+            margin-top: 14px;
           }
         }
       `}</style>
