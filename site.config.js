@@ -15,6 +15,11 @@ const CONFIG = {
     { name: "ポートフォリオ", href: "https://kogarashitonuhp.jp/3" },
     { name: "BOOTH", href: "https://tonudiary.booth.pm/" },
   ],
+  // YouTube（HP埋め込み用 /youtube-embed）
+  youtube: {
+    channelId: "UCr8Y_MPPB9C5ItH2gXgzRHw",
+    url: "https://www.youtube.com/@KogarashiTonu_Diary",
+  },
   // blog setting (required)
   blog: {
     title: "凩とぬ ゆるゆる続ける日記",
