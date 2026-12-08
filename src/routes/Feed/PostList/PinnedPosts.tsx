@@ -19,7 +19,7 @@ const PinnedPosts: React.FC<Props> = ({ q }) => {
       category: DEFAULT_CATEGORY,
       order: "desc",
     })
-    return baseFiltered.filter((post) => post.tags?.includes("Pinned"))
+    return baseFiltered.filter((post) => post.tags?.includes("Pinned") || (post as any).pinned)
   }, [data, q])
 
   if (filteredPosts.length === 0) return null
@@ -27,7 +27,7 @@ const PinnedPosts: React.FC<Props> = ({ q }) => {
   return (
     <StyledWrapper>
       <div className="wrapper">
-        <div className="header">📌 Pinned Posts</div>
+        <div className="header">📌 注目記事</div>
       </div>
       <div className="my-2">
         {filteredPosts.map((post) => (

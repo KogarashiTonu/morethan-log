@@ -46,6 +46,17 @@ export const getPosts = async () => {
       properties.fullWidth =
         (pageBlockValue?.format as any)?.page_full_width ?? false
 
+      // 凩とぬの記事データベース（名前／日付／注目記事）に合わせる
+      properties.title = properties.title || properties["名前"]
+      properties.date = properties.date || properties["日付"]
+      properties.slug = properties.slug || id.replace(/-/g, "")
+      properties.status = properties.status || ["Public"]
+      properties.type = properties.type || ["Post"]
+      properties.category = undefined
+      if (properties["注目記事"] === "Yes") {
+        properties.tags = [...(properties.tags || []), "Pinned"]
+      }
+
       data.push(properties)
     }
 

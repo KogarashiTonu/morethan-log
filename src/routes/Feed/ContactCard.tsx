@@ -13,7 +13,7 @@ const ContactCard: React.FC = () => {
   return (
     <>
       <StyledTitle>
-        <Emoji>💬</Emoji> Contact
+        <Emoji>💬</Emoji> 連絡先
       </StyledTitle>
       <StyledWrapper>
         {CONFIG.profile.github && (

@@ -2,7 +2,9 @@ import styled from "@emotion/styled"
 import Link from "next/link"
 
 const NavBar: React.FC = () => {
-  const links = [{ id: 1, name: "About", to: "/about" }]
+  const links = [
+    { id: 1, name: "公式HP", to: "https://kogarashitonuhp.jp/" },
+  ]
   return (
     <StyledWrapper className="">
       <ul>
