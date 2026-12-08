@@ -17,13 +17,12 @@ const filter: FilterPostsOptions = {
   acceptType: ["Paper", "Post", "Page"],
 }
 
+// 記事ページはビルド時にまとめて作らず、最初に開かれたときに作る
+// （Notion APIへの同時アクセスが多すぎてビルドが失敗するのを防ぐ）
 export const getStaticPaths = async () => {
-  const posts = await getPosts()
-  const filteredPost = filterPosts(posts, filter)
-
   return {
-    paths: filteredPost.map((row) => `/${row.slug}`),
-    fallback: true,
+    paths: [],
+    fallback: "blocking",
   }
 }
 
@@ -36,7 +35,15 @@ export const getStaticProps: GetStaticProps = async (context) => {
 
   const detailPosts = filterPosts(posts, filter)
   const postDetail = detailPosts.find((t: any) => t.slug === slug)
-  const recordMap = await getRecordMap(postDetail?.id!)
+  if (!postDetail) return { notFound: true, revalidate: 60 }
+
+  let recordMap: any
+  try {
+    // undefined などを取り除いて、ページに渡せる形にする
+    recordMap = JSON.parse(JSON.stringify(await getRecordMap(postDetail.id)))
+  } catch (error) {
+    return { notFound: true, revalidate: 60 }
+  }
 
   await queryClient.prefetchQuery(queryKey.post(`${slug}`), () => ({
     ...postDetail,

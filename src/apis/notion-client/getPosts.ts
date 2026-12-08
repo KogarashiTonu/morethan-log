@@ -37,7 +37,17 @@ const toPost = (page: any) => {
   }
 }
 
+// 同じビルド中は1分間、取得結果を使い回す（Notion APIの呼び出し回数を減らす）
+let cache: { at: number; posts: TPosts } | null = null
+
 export const getPosts = async () => {
+  if (cache && Date.now() - cache.at < 60 * 1000) return cache.posts
+  const posts = await fetchPosts()
+  if (posts.length) cache = { at: Date.now(), posts }
+  return posts
+}
+
+const fetchPosts = async () => {
   const notion = createNotionClient()
   const databaseId = CONFIG.notionConfig.pageId as string
   const pages: any[] = []
